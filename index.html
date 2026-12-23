@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Packet Catcher</title>
+<body style="margin:0; background:#0d1117; text-align:center">
+<canvas id="game" width="400" height="500"
+  style="max-width:100%; touch-action:none; background:#161b22"></canvas>
+<script>
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
+let x, score, lives, items, tick;
+
+function reset() {
+  x = 200; score = 0; lives = 3; items = []; tick = 0;
+}
+
+c.addEventListener("pointermove", e => {
+  const r = c.getBoundingClientRect();
+  x = (e.clientX - r.left) * c.width / r.width;
+});
+c.addEventListener("pointerdown", () => { if (lives <= 0) reset(); });
+
+function update() {
+  if (lives <= 0) return;
+  tick++;
+  if (tick % 40 === 0) {
+    items.push({ x: 20 + Math.random() * 360, y: 0,
+                 bad: Math.random() < 0.3 });
+  }
+  for (const item of items) {
+    item.y += 3 + score / 10;   // gets faster
+    if (item.y > 450 && item.y < 480 && Math.abs(item.x - x) < 45) {
+      item.done = true;
+      if (item.bad) lives--; else score++;
+    }
+  }
+  items = items.filter(item => !item.done && item.y < 520);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 400, 500);
+  ctx.textAlign = "center";
+  ctx.font = "32px Arial";
+  for (const item of items) {
+    ctx.fillText(item.bad ? "🦠" : "📦", item.x, item.y);
+  }
+  ctx.fillStyle = "#58a6ff";
+  ctx.fillRect(x - 40, 460, 80, 14);
+  ctx.fillStyle = "#e6edf3";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score + "   Lives: " + lives, 200, 30);
+  if (lives <= 0) ctx.fillText("Game over! Tap to restart", 200, 250);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+reset();
+loop();
+</script>
